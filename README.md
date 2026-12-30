@@ -4,14 +4,17 @@ Audire streams your DAW's audio in real time. The other person opens a link in t
 
 ## Install
 
-1. Download the latest version from [Releases](https://github.com/gxs-dsp/audire/releases) and unzip it.
-2. Copy the plugin to your plugin folder:
-   - **Windows:** the whole `Audire.vst3` folder to `C:\Program Files\Common Files\VST3`
-   - **Mac:** `Audire.vst3` to `/Library/Audio/Plug-Ins/VST3`. For Logic, `Audire.component` to `/Library/Audio/Plug-Ins/Components`
-3. Rescan plugins in your DAW.
+1. Download the installer from [Releases](https://github.com/gxs-dsp/audire/releases):
+   - **Windows:** the file ending in `Windows.exe`
+   - **Mac:** the file ending in `Mac.pkg` (VST3 and Audio Unit)
+2. Close your DAW and run the installer.
+3. Open your DAW and rescan plugins.
 
-**If macOS blocks the plugin**, open Terminal and run:
-`sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Audire.vst3`
+**If your computer warns you about the file:** Audire is free and isn't signed with a paid certificate.
+- **Windows:** click **More info**, then **Run anyway**.
+- **Mac:** open **System Settings > Privacy & Security** and click **Open Anyway**.
+
+To remove Audire on Windows, use **Settings > Apps**. On Mac, delete `Audire.vst3` and `Audire.component` from `/Library/Audio/Plug-Ins`.
 
 ## Share your mix
 
