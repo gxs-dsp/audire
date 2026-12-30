@@ -1,0 +1,39 @@
+name: Compilar plugin
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nome: Audire-Windows, args: "-DCMAKE_GENERATOR_PLATFORM=x64" }
+          - { os: macos-latest, nome: Audire-Mac, args: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${{ matrix.args }}"
+      - name: Compilar
+        shell: bash
+        run: cmake --build build --config Release --parallel 4
+      - name: Separar arquivos
+        shell: bash
+        run: |
+          mkdir pronto
+          cp -R build/Plugin_artefacts/Release/VST3/Audire.vst3 pronto/
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            cp -R build/Plugin_artefacts/Release/AU/Audire.component pronto/
+            codesign --force --deep --sign - pronto/Audire.vst3 pronto/Audire.component
+            # O zip do proprio Mac preserva permissoes e assinatura.
+            ditto -c -k pronto Audire-Mac.zip && rm -rf pronto/* && mv Audire-Mac.zip pronto/
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nome }}
+          path: pronto
+          if-no-files-found: error
