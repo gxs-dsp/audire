@@ -1,7 +1,5 @@
 # Audire
 
-*Audire*: "to hear" in Latin. A plugin by gxs.
-
 Audire streams your DAW's audio in real time. The other person opens a link in the browser and listens, with nothing to install and no account to create. Move a fader and they hear it.
 
 ## Install
