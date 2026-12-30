@@ -7,11 +7,14 @@ set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 set(CMAKE_POLICY_DEFAULT_CMP0042 NEW)
 
-project(Plugin VERSION 0.2.0 LANGUAGES C CXX)
+project(Plugin VERSION 0.3.0 LANGUAGES C CXX)
 
 # O nome vive so aqui (e em server/public/index.html e wrangler.toml).
 set(NOME "Audire")
 set(MARCA "gxs")
+
+# Servidor que ja vem no plugin. Vazio: cada pessoa precisa colar o seu.
+set(SERVIDOR "https://audire.gxs-dsp.workers.dev")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -113,7 +116,7 @@ function(app_setup target)
   target_sources(${target} PRIVATE ${APP_SOURCES})
   target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   target_compile_definitions(${target} PUBLIC
-    APP_NAME="${NOME}" APP_BRAND="${MARCA}" APP_VERSION="${PROJECT_VERSION}"
+    APP_NAME="${NOME}" APP_BRAND="${MARCA}" APP_VERSION="${PROJECT_VERSION}" APP_SERVER="${SERVIDOR}"
     JUCE_WEB_BROWSER=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)

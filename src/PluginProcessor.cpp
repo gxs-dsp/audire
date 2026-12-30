@@ -110,7 +110,11 @@ void AppProcessor::setArtist (const juce::String& a)
     updateInfo();
 }
 
-juce::String AppProcessor::getServerUrl()              { return settings->getValue ("server"); }
+juce::String AppProcessor::getServerUrl()              
+{
+    const auto own = settings->getValue ("server");
+    return own.isNotEmpty() ? own : StreamEngine::normaliseServerUrl (APP_SERVER);
+}
 void AppProcessor::setServerUrl (const juce::String& u)
 {
     settings->setValue ("server", StreamEngine::normaliseServerUrl (u));

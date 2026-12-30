@@ -492,7 +492,14 @@ void StreamEngine::signalLoop()
             status = Status::serverError;
         }
 
-        signalThread.wait (juce::jmin (1000 * (1 + failures), 8000));
+        // Consulta rapido so enquanto alguem esta entrando. Parado, a cada 3 s:
+        // o servidor gratuito e dividido entre todos que usam o plugin.
+        bool joining = announce;
+        {
+            std::lock_guard<std::mutex> g (peersLock);
+            for (auto& p : peers) joining = joining || ! p.second->connected;
+        }
+        signalThread.wait (failures > 0 ? juce::jmin (1000 * (1 + failures), 8000) : joining ? 1000 : 3000);
     }
 
     juce::var ignored;

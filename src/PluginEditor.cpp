@@ -237,7 +237,7 @@ public:
         server.onClick = [this]
         {
             view.proc.engine.stop();
-            view.proc.setServerUrl ({});
+            view.choosingServer = true;
             view.refresh();
             view.setAboutOpen (false);
         };
@@ -321,7 +321,7 @@ MainView::MainView (AppProcessor& p) : proc (p),
         g.fillRoundedRectangle (b.getLocalBounds().toFloat(), 4.0f);
         g.setColour (col::back);
         g.setFont (theme.sans (14.0f, 600));
-        g.drawText (proc.getServerUrl().isEmpty() ? "Salvar" : copiedTicks > 0 ? "Copiado" : "Copiar", b.getLocalBounds(), juce::Justification::centred);
+        g.drawText (editingServer() ? "Salvar" : copiedTicks > 0 ? "Copiado" : "Copiar", b.getLocalBounds(), juce::Justification::centred);
     }),
     brand ("Sobre o plugin", [this] (juce::Graphics& g, PaintButton&)
     {
@@ -365,13 +365,13 @@ MainView::MainView (AppProcessor& p) : proc (p),
     toggle.onClick = [this]
     {
         if (proc.engine.isRunning())              proc.engine.stop();
-        else if (proc.getServerUrl().isEmpty())   linkBox.grabKeyboardFocus();
+        else if (editingServer())                 linkBox.grabKeyboardFocus();
         else                                      proc.share();
         refresh();
     };
     copy.onClick = [this]
     {
-        if (proc.getServerUrl().isEmpty()) { saveServer(); return; }
+        if (editingServer()) { saveServer(); return; }
         juce::SystemClipboard::copyTextToClipboard (proc.getShareLink());
         copiedTicks = 45;
         copy.repaint();
@@ -409,8 +409,10 @@ MainView::~MainView()  { panel.reset(); setLookAndFeel (nullptr); }
 
 void MainView::saveServer()
 {
-    if (linkBox.getText().trim().isEmpty()) return;
+    // Em branco volta para o servidor que veio no plugin, se houver.
+    if (linkBox.getText().trim().isEmpty() && juce::String (APP_SERVER).isEmpty()) return;
     proc.setServerUrl (linkBox.getText());
+    choosingServer = false;
     linkBox.giveAwayKeyboardFocus();
     refresh();
 }
@@ -441,6 +443,7 @@ void MainView::refresh()
         case S::replaced:    s = "Compartilhar"; n = utf ("aberto em outra cópia do plugin"); break;
     }
     if (proc.getServerUrl().isEmpty()) n = utf ("falta o servidor");
+    else if (choosingServer)           n = juce::String (APP_SERVER).isEmpty() ? "novo servidor" : utf ("vazio volta ao padrão");
     if (s != statusText || n != notice)
     {
         statusText = s;
@@ -449,7 +452,7 @@ void MainView::refresh()
     }
 
     const auto link = proc.getShareLink();
-    const bool editable = link.isEmpty();
+    const bool editable = editingServer();
     if (linkBox.isReadOnly() == editable)
     {
         linkBox.setReadOnly (! editable);

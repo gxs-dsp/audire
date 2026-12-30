@@ -1,6 +1,9 @@
 name = "audire"
 main = "server/worker.js"
 compatibility_date = "2026-09-01"
+# Mantem o endereco workers.dev ligado a cada publicacao.
+workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "server/public"

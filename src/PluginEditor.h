@@ -75,6 +75,8 @@ private:
     Spectrum spectrum;
     std::unique_ptr<Panel> panel;
     int copiedTicks = 0, ticks = 0, shownListeners = -1;
+    bool choosingServer = false;
+    bool editingServer()  { return choosingServer || proc.getServerUrl().isEmpty(); }
     juce::String statusText, notice;
     friend class Panel;
 };

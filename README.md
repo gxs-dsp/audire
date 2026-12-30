@@ -18,10 +18,9 @@ Audire streams your DAW's audio in real time. The other person opens a link in t
 The plugin's interface is in Portuguese. The labels you need are in bold.
 
 1. Put Audire last on the master channel. If you use room or headphone correction, place Audire before it.
-2. The first time, paste the server address into the **Link** card and click **Salvar** (Save).
-3. Type the track name and your name at the top. Your listener sees both.
-4. Turn on **Compartilhar** (Share), click **Copiar** (Copy) and send the link.
-5. Your listener opens the link and clicks **Ouvir** (Listen).
+2. Type the track name and your name at the top. Your listener sees both.
+3. Turn on **Compartilhar** (Share), click **Copiar** (Copy) and send the link.
+4. Your listener opens the link and clicks **Ouvir** (Listen).
 
 ## Good to know
 

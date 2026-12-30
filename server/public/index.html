@@ -153,6 +153,7 @@ async function connect(offer, n, mine) {
 
 async function listen(mine) {
   while (mine === run) {
+    let wait = 1000;
     try {
       if (!me) {
         const r = await api("join");
@@ -170,6 +171,7 @@ async function listen(mine) {
       showInfo(r);
       if (r.offer && r.n !== offerN) await connect(r.offer, r.n, mine);
       else if (!r.online) {
+        wait = 3000;
         connectingSince = Date.now();
         say("fora do ar", "Deixe esta página aberta. O som volta sozinho quando a transmissão começar.");
         if (connected) { closePc(); offerN = 0; }
@@ -178,7 +180,7 @@ async function listen(mine) {
         if (Date.now() - connectingSince > 35000) { failures++; leave(); }
       }
     } catch { if (mine === run && !connected) say("sem servidor", "O servidor não respondeu. Confira sua internet. Tentando de novo."); }
-    if (mine === run) await sleep(connected ? 8000 : 1000);
+    if (mine === run) await sleep(connected ? 8000 : wait);
   }
 }
 
