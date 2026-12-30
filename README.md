@@ -1,61 +1,48 @@
 # Audire
 
-*Audire*, "ouvir" em latim. Um plugin gxs.
+*Audire*: "to hear" in Latin. A plugin by gxs.
 
-Plugin que transmite o áudio da sua DAW em tempo real. A outra pessoa abre um link no navegador e ouve, sem instalar nada nem criar conta. O áudio vai direto do seu computador para o dela (P2P, WebRTC). O servidor só apresenta os dois lados.
+Audire streams your DAW's audio in real time. The other person opens a link in the browser and listens, with nothing to install and no account to create. Move a fader and they hear it.
 
-## 1. Colocar o código no GitHub
+## Install
 
-1. Crie uma conta em github.com e um repositório **público** chamado `audire`, vazio.
-2. Na página do repositório, clique em **uploading an existing file**.
-3. Abra a pasta descompactada, selecione **tudo o que está dentro dela** e arraste para a página. Confirme em **Commit changes**.
-4. Confira se a pasta `.github` apareceu. No Mac ela fica oculta: aperte `Cmd + Shift + .` no Finder antes de selecionar.
+1. Download the latest version from [Releases](https://github.com/gxs-dsp/audire/releases) and unzip it.
+2. Copy the plugin to your plugin folder:
+   - **Windows:** the whole `Audire.vst3` folder to `C:\Program Files\Common Files\VST3`
+   - **Mac:** `Audire.vst3` to `/Library/Audio/Plug-Ins/VST3`. For Logic, `Audire.component` to `/Library/Audio/Plug-Ins/Components`
+3. Rescan plugins in your DAW.
 
-## 2. Baixar o plugin compilado
+**If macOS blocks the plugin**, open Terminal and run:
+`sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Audire.vst3`
 
-1. Abra a aba **Actions** e entre em **Compilar plugin**. Espere o sinal verde.
-2. No fim da página, em **Artifacts**, baixe `Audire-Windows` ou `Audire-Mac` e descompacte.
-3. Copie para a pasta de plugins:
-   - **Windows:** a pasta `Audire.vst3` inteira para `C:\Program Files\Common Files\VST3`
-   - **Mac:** `Audire.vst3` para `/Library/Audio/Plug-Ins/VST3` e, se usa Logic, `Audire.component` para `/Library/Audio/Plug-Ins/Components`
-4. No Mac, o plugin não tem assinatura paga da Apple. Se ele for bloqueado, rode no Terminal:
-   `sudo xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Audire.vst3`
-   Para o Logic, faça o mesmo com o caminho do `Audire.component`.
-5. Procure plugins novos na DAW.
+## Share your mix
 
-## 3. Colocar o servidor no ar (grátis)
+The plugin's interface is in Portuguese. The labels you need are in bold.
 
-1. Crie uma conta em cloudflare.com.
-2. Em **Workers & Pages**, crie um projeto importando um repositório do GitHub e escolha `audire`.
-3. Deixe o campo de build vazio e o comando de deploy em `npx wrangler deploy`. O nome do projeto precisa ser `audire`.
-4. Copie o endereço gerado, parecido com `audire.seu-nome.workers.dev`.
+1. Put Audire last on the master channel. If you use room or headphone correction, place Audire before it.
+2. The first time, paste the server address into the **Link** card and click **Salvar** (Save).
+3. Type the track name and your name at the top. Your listener sees both.
+4. Turn on **Compartilhar** (Share), click **Copiar** (Copy) and send the link.
+5. Your listener opens the link and clicks **Ouvir** (Listen).
 
-Os nomes dos menus podem mudar um pouco. Um teste só no seu computador dispensa a Cloudflare: com o Node.js instalado, rode `node server/dev.mjs` e use `http://localhost:8787` no plugin.
+## Good to know
 
-## 4. Usar
+- **Send level:** the **Envio** knob changes only what listeners hear, never your mix. Double-click it to go back to 0 dB.
+- **Quality:** 128 to 510 kbps. 256 is a good default. The audio is compressed, so send a WAV to approve a master.
+- **Listeners:** up to 8 at once. Each one uses your upload bandwidth.
+- **Your link:** it stays the same between sessions. Anyone who has it can listen while you are live. To replace it, click the gxs logo and then **Novo link** (New link).
+- **Use one copy of the plugin at a time.**
 
-1. Coloque o **Audire** por último no master. Se usa correção de sala ou de fone, ponha antes dela.
-2. Na primeira vez, cole o endereço do servidor no cartão **Link** e clique em **Salvar**.
-3. Escreva o nome da faixa e o seu nome no topo. É o que aparece no site.
-4. Ligue a chave **Compartilhar**, clique em **Copiar** e mande o link. A pessoa clica em **Ouvir**.
+## If something goes wrong
 
-- O **knob de envio** muda só o volume de quem ouve. Dois cliques voltam para 0 dB.
-- O bpm e o tempo da música vêm da DAW.
-- Clique na marca **gxs** para ver a versão, criar um link novo ou trocar de servidor.
-- Arraste o canto da janela para mudar o tamanho.
-- O link é sempre o mesmo. Quem o tiver ouve enquanto você estiver no ar e vê o nome da faixa. **Novo link** invalida o antigo. Use uma cópia do plugin por vez.
+- **The listener can't connect:** some networks, especially mobile data, block direct connections. Try another network.
+- **The sound cuts out:** the listener can set **Atraso** (Delay) to **estável** (stable).
+- **The page says "fora do ar" (off air):** check that sharing is turned on in the plugin.
 
-## Limites desta versão
+## Privacy
 
-- Até 8 ouvintes. Cada um usa o seu upload: 256 kbps por pessoa na qualidade padrão.
-- Algumas redes, principalmente 4G e provedores com CGNAT, bloqueiam conexão direta. A página avisa. Resolver esses casos exige um servidor TURN, que não está incluído.
-- Numa conexão P2P, quem ouve pode descobrir o seu IP, e você o dele.
-- Opus tem perda. Em 256 kbps serve bem para avaliar uma mix, mas mande o WAV para aprovar a master.
+Audio goes straight from your computer to the listener. The server only introduces the two sides, and it sees the track name and your name. As in any direct connection, you and your listener may be able to see each other's IP address.
 
-## Desenvolvimento
+## License
 
-`cmake -S . -B build -DAPP_TESTS=ON && cmake --build build --config Release` e depois `python3 test/e2e.py <caminho do PluginTeste>` (precisa de Node.js e Playwright).
-
-## Licença
-
-AGPLv3, a mesma opção de licença aberta usada pelo JUCE. Quem distribuir o plugin precisa oferecer o código-fonte. Para distribuir com código fechado é necessário rever a licença do JUCE, que pode exigir a versão comercial. Também usa libdatachannel (MPL 2.0), libjuice (MPL 2.0), Opus, libSRTP e usrsctp (BSD), e Mbed TLS (Apache 2.0). As fontes Geist e Source Serif 4 estão sob a SIL Open Font License, incluída em `assets`.
+Free and open source under the [AGPL-3.0](LICENSE).
