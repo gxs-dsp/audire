@@ -1,39 +1,84 @@
 name: Compilar plugin
 on:
   push:
+    branches: [main]
+    paths: [CMakeLists.txt, "src/**", "assets/**", "installer/**", .github/workflows/build.yml]
   workflow_dispatch:
+  # Ao publicar uma versao em Releases, os instaladores sao anexados a ela.
+  release:
+    types: [published]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   plugin:
+    name: ${{ matrix.nome }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: windows-latest, nome: Audire-Windows, args: "-DCMAKE_GENERATOR_PLATFORM=x64" }
-          - { os: macos-latest, nome: Audire-Mac, args: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" }
+          - { os: macos-15-intel, nome: Audire-Mac, args: "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" }
     runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configurar
+    defaults:
+      run:
         shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Ler versao
+        run: |
+          V=$(sed -n 's/^project(Plugin VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test -n "$V" && echo "VERSAO=$V" >> "$GITHUB_ENV"
+      - name: Configurar
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${{ matrix.args }}"
       - name: Compilar
-        shell: bash
         run: cmake --build build --config Release --parallel 4
       - name: Separar arquivos
-        shell: bash
         run: |
-          mkdir pronto
+          mkdir pronto saida
           cp -R build/Plugin_artefacts/Release/VST3/Audire.vst3 pronto/
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            cp -R build/Plugin_artefacts/Release/AU/Audire.component pronto/
-            codesign --force --deep --sign - pronto/Audire.vst3 pronto/Audire.component
-            # O zip do proprio Mac preserva permissoes e assinatura.
-            ditto -c -k pronto Audire-Mac.zip && rm -rf pronto/* && mv Audire-Mac.zip pronto/
-          fi
-      - uses: actions/upload-artifact@v4
+      - name: Instalador do Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersao=$env:VERSAO" "/DOrigem=$PWD\pronto" "/O$PWD\saida" installer\audire.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Testar instalador do Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dll = "$env:CommonProgramFiles\VST3\Audire.vst3\Contents\x86_64-win\Audire.vst3"
+          $exe = (Get-Item saida\*.exe).FullName
+          $p = Start-Process $exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($p.ExitCode -or -not (Test-Path $dll)) { throw "nao instalou" }
+          $p = Start-Process "$env:ProgramFiles\gxs\Audire\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          Start-Sleep 5
+          if (Test-Path $dll) { throw "nao desinstalou" }
+      - name: Instalador do Mac
+        if: runner.os == 'macOS'
+        run: |
+          B="$PWD/raiz/Library/Audio/Plug-Ins"
+          mkdir -p "$B/VST3" "$B/Components"
+          cp -R pronto/Audire.vst3 "$B/VST3/"
+          cp -R build/Plugin_artefacts/Release/AU/Audire.component "$B/Components/"
+          codesign --force --deep --sign - "$B/VST3/Audire.vst3" "$B/Components/Audire.component"
+          # Sem isto o Mac pode instalar por cima de uma copia em outra pasta.
+          pkgbuild --analyze --root raiz partes.plist
+          for i in 0 1; do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" partes.plist; done
+          pkgbuild --root raiz --component-plist partes.plist --identifier com.gxs.audire \
+            --version "$VERSAO" --install-location / "saida/Audire-$VERSAO-Mac.pkg"
+          sudo installer -pkg "saida/Audire-$VERSAO-Mac.pkg" -target /
+          test -d /Library/Audio/Plug-Ins/VST3/Audire.vst3
+          test -d /Library/Audio/Plug-Ins/Components/Audire.component
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.nome }}
-          path: pronto
+          path: saida
           if-no-files-found: error
+      - name: Anexar ao Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" saida/* --clobber
